@@ -35,6 +35,25 @@ def osrm_route(waypoints):
     }
 
 
+def encode_polyline(points, precision=5):
+    out, plat, plng, f = [], 0, 0, 10**precision
+    for lat, lng in points:
+        ilat, ilng = round(lat * f), round(lng * f)
+        for d in (ilat - plat, ilng - plng):
+            v = ~(d << 1) if d < 0 else d << 1
+            while v >= 0x20:
+                out.append(chr((0x20 | (v & 0x1F)) + 63))
+                v >>= 5
+            out.append(chr(v + 63))
+        plat, plng = ilat, ilng
+    return "".join(out)
+
+
+def _light(route):
+    pts = [(lat, lng) for lng, lat in route["geometry"]["coordinates"]]
+    return {"geometry": encode_polyline(pts), "legs": [{}], "distance": route["distance"], "duration": route["duration"]}
+
+
 def _osrm_callback(request):
     parts = urlsplit(request.url)
     coord_str = unquote(parts.path.rsplit("/", 1)[-1])
@@ -46,7 +65,10 @@ def _osrm_callback(request):
         wps = [a, ((a[0] + b[0]) / 2 + 0.6, (a[1] + b[1]) / 2), b]
     elif exclude:
         return 400, {}, json.dumps({"code": "InvalidValue", "message": "Exclude flag combination is not supported."})
-    return 200, {}, json.dumps({"code": "Ok", "routes": [osrm_route(wps)]})
+    route = osrm_route(wps)
+    if parse_qs(parts.query).get("geometries", ["geojson"])[0] == "polyline":
+        route = _light(route)
+    return 200, {}, json.dumps({"code": "Ok", "routes": [route]})
 
 
 def default_weather(lat, lng, ts):

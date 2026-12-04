@@ -8,7 +8,7 @@ Pick the safest of three truck routes using the **forecast at the truck's ETA** 
 
 ## Features
 
-- **3 distinct routes**: OSRM alternatives, then motorway-free and toll-free variants (e.g. the N-5 vs the M-5/M-9), then via-point detours. Near-duplicates (≥ 85 % shared path), out-and-back spurs and routes slower than 1.6× the fastest are filtered out.
+- **3 distinct routes**: OSRM alternatives plus via-points placed *beside* the fastest route, where parallel highways are (e.g. M-4 / N-5 next to M-5). Candidates are screened with lightweight requests in parallel; full detail is fetched only for the 3 winners. Near-duplicates (≥ 85 % shared path), out-and-back spurs and routes slower than 1.6× the fastest are dropped.
 - **Checkpoints every 10 / 25 / 50 mi**, each scored against the hourly forecast for the moment the truck reaches it.
 - **Truck-realistic ETAs**: 65 mph speed cap, plus FMCSA Hours-of-Service breaks (30 min after 8 h of driving, 10 h rest after 11 h).
 - **Explained recommendation**: shows which criterion decided against each other route.

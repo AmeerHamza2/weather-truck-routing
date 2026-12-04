@@ -120,3 +120,20 @@ def resample(points: list[LatLng], cum: list[float], spacing_m: float) -> list[L
     total = cum[-1]
     n = max(2, int(total // spacing_m) + 1)
     return [interpolate_along(points, cum, total * k / (n - 1))[0] for k in range(n)]
+
+
+def sideways_point(points: list[LatLng], cum: list[float], fraction: float, offset_m: float) -> LatLng:
+    """Point ``offset_m`` to the left (negative = right) of the polyline, at
+    ``fraction`` of its length, perpendicular to the local direction of travel
+    (measured over ±2 % of the route so small wiggles don't matter)."""
+    total = cum[-1]
+    p = interpolate_along(points, cum, total * fraction)[0]
+    a = interpolate_along(points, cum, total * max(0.0, fraction - 0.02))[0]
+    b = interpolate_along(points, cum, total * min(1.0, fraction + 0.02))[0]
+    lat0 = math.radians(p[0])
+    dx = (b[1] - a[1]) * math.cos(lat0)
+    dy = b[0] - a[0]
+    norm = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / norm, dx / norm  # left normal, unit length in "degrees of latitude"
+    deg = offset_m / 111_320.0
+    return (p[0] + ny * deg, p[1] + nx * deg / math.cos(lat0))

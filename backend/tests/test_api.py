@@ -15,8 +15,8 @@ MID = ((CHI["lat"] + KC["lat"]) / 2, (CHI["lng"] + KC["lng"]) / 2)
 
 
 def storm_near_midpoint(lat, lng, ts):
-    """50 mph winds within ~45 km of the straight-line midpoint."""
-    if haversine_m((lat, lng), MID) < 45_000:
+    """50 mph winds within ~20 km of the straight-line midpoint (a storm cell)."""
+    if haversine_m((lat, lng), MID) < 20_000:
         return {"wind": 50.0, "rain_mm": 0.0, "snow_cm": 0.0}
     return {"wind": 12.0, "rain_mm": 0.0, "snow_cm": 0.0}
 
@@ -163,3 +163,15 @@ def test_motorway_free_route_is_offered_and_bad_exclude_is_tolerated(client):
     urls = [c.request.url for c in responses.calls if "router.project-osrm.org" in c.request.url]
     assert any("exclude=motorway" in u for u in urls)
     assert any("exclude=toll" in u for u in urls)  # fake rejects it; planning still succeeds
+    # screening is light (encoded polyline); only the 3 winners are fetched with annotations
+    assert sum("annotations=" in u for u in urls) == 3
+
+
+@responses.activate
+def test_unsupported_exclude_is_remembered(client):
+    fakes.install(responses)
+    client.post("/api/plan/", body(), format="json")
+    responses.calls.reset()
+    client.post("/api/plan/", body(destination={"lat": 38.6, "lng": -90.2, "label": "St. Louis"}), format="json")
+    urls = [c.request.url for c in responses.calls if "router.project-osrm.org" in c.request.url]
+    assert not any("exclude=toll" in u for u in urls)

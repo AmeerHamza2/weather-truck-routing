@@ -92,3 +92,20 @@ def test_parse_route_fallback_when_annotations_missing():
     parsed = _parse_route(r)
     assert len(parsed.seg_distance_m) == len(parsed.points) - 1
     assert sum(parsed.seg_car_seconds) == pytest.approx(r["duration"])
+
+
+def test_polyline_roundtrip_and_sideways_point():
+    from planner.geo import cumulative, haversine_m, sideways_point
+    from planner.providers.routing import decode_polyline
+
+    from .fakes import encode_polyline
+
+    pts = [(31.5497, 74.3436), (30.1575, 71.5249), (24.8607, 67.0099)]
+    decoded = decode_polyline(encode_polyline(pts))
+    assert [c for p in decoded for c in p] == pytest.approx([c for p in pts for c in p], abs=1e-5)
+
+    line = [(40.0, -90.0), (40.0, -88.0)]  # due east
+    cum = cumulative([haversine_m(*line)])
+    left = sideways_point(line, cum, 0.5, 10_000)
+    assert left[0] > 40.0 and abs(left[1] + 89.0) < 1e-6  # left of eastbound = north
+    assert haversine_m(left, (40.0, -89.0)) == pytest.approx(10_000, rel=0.01)
