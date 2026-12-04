@@ -227,10 +227,10 @@ export function MapView({ plan, selected, onSelect, focused, heatmap, heatLayer,
   return (
     <MapContainer center={[39.5, -98.35]} zoom={4} preferCanvas zoomControl className="map" worldCopyJump>
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Weather: <a href="https://open-meteo.com/">Open-Meteo</a> · Routing: OSRM'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        subdomains="abcd"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Weather: <a href="https://open-meteo.com/">Open-Meteo</a> · Routing: OSRM'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
+        className="base-tiles"
       />
       {heatmap && showHeat && <HeatmapLayer heatmap={heatmap} layer={heatLayer} hour={hour} />}
       {ordered.map((r) => (

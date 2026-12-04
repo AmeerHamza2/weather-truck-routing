@@ -129,6 +129,8 @@ input { font: inherit; }
 .map-loading { position: absolute; z-index: 900; top: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 99px; padding: 8px 16px; font-size: 13px; display: flex; gap: 8px; align-items: center; box-shadow: 0 8px 24px rgba(15,23,42,.25); }
 
 .heat-img { image-rendering: auto; }
+/* Soften the busy OSM style so routes and the heatmap stand out. */
+.base-tiles { filter: saturate(0.35) brightness(1.04) contrast(0.92); }
 .pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .truck span { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid; font-size: 15px; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
 .truck em { position: absolute; right: -7px; top: -7px; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; border-radius: 99px; padding: 0 4px; line-height: 15px; }
