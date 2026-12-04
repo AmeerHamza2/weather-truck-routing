@@ -1,0 +1,17 @@
+# Render Blueprint: New → Blueprint → pick this repo. Free plan sleeps when idle
+# (first request after a nap takes ~30 s).
+services:
+  - type: web
+    name: weather-truck-routing
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "*"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: HTTP_USER_AGENT
+        value: "weather-aware-truck-routing/1.0 (assessment demo)"
