@@ -36,9 +36,16 @@ def osrm_route(waypoints):
 
 
 def _osrm_callback(request):
-    path = urlsplit(request.url).path
-    coord_str = unquote(path.rsplit("/", 1)[-1])
+    parts = urlsplit(request.url)
+    coord_str = unquote(parts.path.rsplit("/", 1)[-1])
     wps = [(float(c.split(",")[1]), float(c.split(",")[0])) for c in coord_str.split(";")]
+    exclude = parse_qs(parts.query).get("exclude", [None])[0]
+    if exclude == "motorway" and len(wps) == 2:
+        # "old national highway": bows ~0.6° north of the direct line
+        (a, b) = wps
+        wps = [a, ((a[0] + b[0]) / 2 + 0.6, (a[1] + b[1]) / 2), b]
+    elif exclude:
+        return 400, {}, json.dumps({"code": "InvalidValue", "message": "Exclude flag combination is not supported."})
     return 200, {}, json.dumps({"code": "Ok", "routes": [osrm_route(wps)]})
 
 

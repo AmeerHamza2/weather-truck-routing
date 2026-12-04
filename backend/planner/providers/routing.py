@@ -84,9 +84,10 @@ def _parse_route(route: dict) -> RawRoute:
     )
 
 
-def fetch_routes(waypoints: list[LatLng], alternatives: int = 0) -> list[RawRoute]:
-    """Routes through ``waypoints`` (origin, [vias...], destination)."""
-    key = {"wp": [(round(a, 5), round(b, 5)) for a, b in waypoints], "alt": alternatives}
+def fetch_routes(waypoints: list[LatLng], alternatives: int = 0, exclude: str | None = None) -> list[RawRoute]:
+    """Routes through ``waypoints`` (origin, [vias...], destination).
+    ``exclude`` is an OSRM road class to avoid ("motorway", "toll", "ferry")."""
+    key = {"wp": [(round(a, 5), round(b, 5)) for a, b in waypoints], "alt": alternatives, "ex": exclude}
 
     def produce():
         coord_str = ";".join(f"{lng:.6f},{lat:.6f}" for lat, lng in waypoints)
@@ -98,6 +99,8 @@ def fetch_routes(waypoints: list[LatLng], alternatives: int = 0) -> list[RawRout
             "steps": "true",
             "alternatives": str(alternatives) if alternatives else "false",
         }
+        if exclude:
+            params["exclude"] = exclude
         _, data = get_json(url, params, provider="Routing service", ok_statuses=(200, 400))
         code = data.get("code")
         if code == "NoRoute" or code == "NoSegment":

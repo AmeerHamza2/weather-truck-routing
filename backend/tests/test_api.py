@@ -152,3 +152,14 @@ def test_geocode_prefers_cities_over_same_named_villages(client):
     results = client.get("/api/geocode/?q=Karachi").json()["results"]
     assert results[0]["label"] == "Karachi, Sindh, PK"
     assert results[0]["lat"] == 24.86
+
+
+@responses.activate
+def test_motorway_free_route_is_offered_and_bad_exclude_is_tolerated(client):
+    fakes.install(responses)
+    r = client.post("/api/plan/", body(), format="json")
+    assert r.status_code == 200
+    assert len(r.json()["routes"]) == 3
+    urls = [c.request.url for c in responses.calls if "router.project-osrm.org" in c.request.url]
+    assert any("exclude=motorway" in u for u in urls)
+    assert any("exclude=toll" in u for u in urls)  # fake rejects it; planning still succeeds

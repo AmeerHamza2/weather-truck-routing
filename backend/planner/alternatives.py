@@ -1,9 +1,15 @@
 """Produce three *genuinely different* route options.
 
 OSRM's own ``alternatives`` often returns only 1–2 routes (the public server
-caps how far an alternative may deviate). When that happens we synthesise more
-by routing through a via-point pushed sideways from the midpoint of the
-straight origin→destination line, then filter candidates that are:
+caps how far an alternative may deviate). When that happens we add candidates
+in order of realism:
+
+1. the same trip avoiding motorways, then avoiding tolls — the routes a
+   driver would actually consider (e.g. a national highway vs the motorway);
+2. a via-point pushed sideways from the midpoint of the straight
+   origin→destination line.
+
+Every candidate is filtered out if it is:
 
 * too slow (> ``MAX_DURATION_RATIO`` × fastest),
 * near-duplicates of a route we already have (≥ ``MAX_OVERLAP`` shared path),
@@ -26,6 +32,7 @@ TARGET_ROUTES = 3
 MAX_DURATION_RATIO = 1.6
 MAX_OVERLAP = 0.85
 VIA_OFFSETS = (0.15, -0.15, 0.30, -0.30, 0.45, -0.45)
+EXCLUDE_CLASSES = ("motorway", "toll")
 
 
 def _samples(route: RawRoute, spacing_m: float) -> list[LatLng]:
@@ -90,6 +97,19 @@ def build_options(origin: LatLng, destination: LatLng) -> tuple[list[RawRoute], 
     sel = _Selector(spacing)
     for r in primary:
         sel.try_add(r)
+
+    if len(sel.routes) < TARGET_ROUTES:
+        def fetch_excluding(road_class):
+            try:
+                return fetch_routes([origin, destination], alternatives=0, exclude=road_class)[0]
+            except PlannerError as exc:  # class not excludable here / nothing to avoid
+                logger.info("exclude=%s rejected: %s", road_class, exc)
+                return None
+
+        with ThreadPoolExecutor(max_workers=len(EXCLUDE_CLASSES)) as pool:
+            candidates = [c for c in pool.map(fetch_excluding, EXCLUDE_CLASSES) if c]
+        for cand in sorted(candidates, key=lambda r: r.car_duration_s):
+            sel.try_add(cand)
 
     if len(sel.routes) < TARGET_ROUTES:
         def fetch(via):
