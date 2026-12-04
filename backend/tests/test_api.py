@@ -140,3 +140,15 @@ def test_upstream_down_is_502(client):
     responses.add(responses.GET, re.compile(r"https://router\.project-osrm\.org/.*"), status=503)
     r = client.post("/api/plan/", body(), format="json")
     assert r.status_code == 502 and r.json()["error"]["code"] == "upstream_unavailable"
+
+
+@responses.activate
+def test_geocode_prefers_cities_over_same_named_villages(client):
+    import re
+
+    village = {"geometry": {"coordinates": [72.9, 32.1]}, "properties": {"name": "Karachi", "state": "Punjab", "countrycode": "PK", "osm_key": "place", "osm_value": "village"}}
+    city = {"geometry": {"coordinates": [67.01, 24.86]}, "properties": {"name": "Karachi", "state": "Sindh", "countrycode": "PK", "osm_key": "place", "osm_value": "city"}}
+    responses.add(responses.GET, re.compile(r"https://photon\.komoot\.io/api/.*"), json={"features": [village, city]})
+    results = client.get("/api/geocode/?q=Karachi").json()["results"]
+    assert results[0]["label"] == "Karachi, Sindh, PK"
+    assert results[0]["lat"] == 24.86

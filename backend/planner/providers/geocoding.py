@@ -26,6 +26,23 @@ def parse_latlng(text: str) -> tuple[float, float] | None:
     return None
 
 
+# Settlement size, biggest first. Photon orders by text match, so a village
+# named "Karachi" can outrank Karachi city; we re-rank by place type and keep
+# Photon's order as the tie-break.
+PLACE_RANK = {
+    "city": 0, "capital": 0, "state": 1, "town": 2, "municipality": 2, "county": 3,
+    "district": 3, "borough": 4, "suburb": 4, "village": 5, "hamlet": 6, "locality": 6,
+}
+OTHER_RANK = 7
+
+
+def _rank(props: dict) -> int:
+    for key in ("osm_value", "type"):
+        if props.get(key) in PLACE_RANK:
+            return PLACE_RANK[props[key]]
+    return OTHER_RANK
+
+
 def _photon_label(p: dict) -> str:
     parts = [p.get("name"), p.get("city") if p.get("city") != p.get("name") else None, p.get("state"), p.get("countrycode")]
     return ", ".join(x for x in parts if x)
@@ -34,14 +51,22 @@ def _photon_label(p: dict) -> str:
 def _photon(query: str, limit: int) -> list[dict]:
     _, data = get_json(
         f"{settings.PHOTON_BASE_URL}/api/",
-        {"q": query, "limit": limit, "lang": "en"},
+        {"q": query, "limit": max(limit, 10), "lang": "en"},  # over-fetch, then re-rank
         provider="Geocoder",
     )
-    out = []
-    for f in data.get("features", []):
+    ranked = []
+    for order, f in enumerate(data.get("features", [])):
+        props = f.get("properties", {})
         lng, lat = f["geometry"]["coordinates"][:2]
-        out.append({"label": _photon_label(f.get("properties", {})), "lat": float(lat), "lng": float(lng)})
-    return out
+        ranked.append((_rank(props), order, {"label": _photon_label(props), "lat": float(lat), "lng": float(lng)}))
+    ranked.sort(key=lambda t: (t[0], t[1]))
+    out, seen = [], set()
+    for _, _, hit in ranked:
+        if hit["label"] in seen:
+            continue
+        seen.add(hit["label"])
+        out.append(hit)
+    return out[:limit]
 
 
 def _nominatim(query: str, limit: int) -> list[dict]:
@@ -70,7 +95,7 @@ def search(query: str, limit: int = 5) -> list[dict]:
             logger.info("Photon failed, falling back to Nominatim")
         return _nominatim(query, limit)
 
-    return cached("geo", {"q": query.lower(), "n": limit}, GEOCODE_TTL, produce) or []
+    return cached("geo:v2", {"q": query.lower(), "n": limit}, GEOCODE_TTL, produce) or []
 
 
 def resolve(value) -> dict:
