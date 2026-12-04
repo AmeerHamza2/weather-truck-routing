@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+backend/db.sqlite3
+backend/staticfiles/*
+!backend/staticfiles/.gitkeep
+.env
+.DS_Store
+*.tsbuildinfo
+*.bak
+commit-history.sh
+SUBMISSION_GUIDE.md
