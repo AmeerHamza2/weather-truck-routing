@@ -72,7 +72,7 @@ def _photon(query: str, limit: int) -> list[dict]:
 def _nominatim(query: str, limit: int) -> list[dict]:
     _, data = get_json(
         f"{settings.NOMINATIM_BASE_URL}/search",
-        {"q": query, "format": "jsonv2", "limit": limit, "addressdetails": 0},
+        {"q": query, "format": "jsonv2", "limit": limit, "addressdetails": 0, "accept-language": "en"},
         provider="Geocoder",
     )
     return [{"label": r.get("display_name", query), "lat": float(r["lat"]), "lng": float(r["lon"])} for r in data]
@@ -95,7 +95,7 @@ def search(query: str, limit: int = 5) -> list[dict]:
             logger.info("Photon failed, falling back to Nominatim")
         return _nominatim(query, limit)
 
-    return cached("geo:v2", {"q": query.lower(), "n": limit}, GEOCODE_TTL, produce) or []
+    return cached("geo:v3", {"q": query.lower(), "n": limit}, GEOCODE_TTL, produce) or []
 
 
 def resolve(value) -> dict:

@@ -175,3 +175,23 @@ def test_unsupported_exclude_is_remembered(client):
     client.post("/api/plan/", body(destination={"lat": 38.6, "lng": -90.2, "label": "St. Louis"}), format="json")
     urls = [c.request.url for c in responses.calls if "router.project-osrm.org" in c.request.url]
     assert not any("exclude=toll" in u for u in urls)
+
+
+@responses.activate
+def test_geocode_falls_back_to_nominatim_with_english_names(client):
+    import re
+
+    responses.add(responses.GET, re.compile(r"https://photon\.komoot\.io/api/.*"), status=404)
+    responses.add(
+        responses.GET,
+        "https://nominatim.openstreetmap.org/search",
+        json=[{"display_name": "Karachi Division, Sindh, Pakistan", "lat": "24.85", "lon": "67.02"}],
+        match=[responses.matchers.query_param_matcher({"accept-language": "en"}, strict_match=False)],
+    )
+    results = client.get("/api/geocode/?q=Karachi").json()["results"]
+    assert results == [{"label": "Karachi Division, Sindh, Pakistan", "lat": 24.85, "lng": 67.02}]
+
+
+def test_referrer_policy_lets_map_tiles_identify_the_site(client):
+    # "same-origin" makes OpenStreetMap serve "Access blocked" tiles.
+    assert client.get("/api/health/").headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
