@@ -2,7 +2,7 @@
 
 Pick the safest of three truck routes using the **forecast at the truck's ETA** at every checkpoint, the **load weight**, and **travel time**.
 
-**[Live demo](https://weather-truck-routing-khni.onrender.com)** · **[Walkthrough video](https://www.loom.com/share/YOUR-VIDEO)** · React 19 · TypeScript · Leaflet · Django 5 · DRF
+**[Live demo](https://weather-truck-routing-khni.onrender.com)** · **[Walkthrough video](https://www.loom.com/share/2817a5abcd844e05be973bfb144abb65)** · React 19 · TypeScript · Leaflet · Django 5 · DRF
 
 ---
 
