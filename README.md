@@ -2,7 +2,7 @@
 
 Pick the safest of three truck routes using the **forecast at the truck's ETA** at every checkpoint, the **load weight**, and **travel time**.
 
-**[Live demo](https://YOUR-APP.onrender.com)** · **[Walkthrough video](https://www.loom.com/share/YOUR-VIDEO)** · React 19 · TypeScript · Leaflet · Django 5 · DRF
+**[Live demo](https://weather-truck-routing-khni.onrender.com)** · **[Walkthrough video](https://www.loom.com/share/YOUR-VIDEO)** · React 19 · TypeScript · Leaflet · Django 5 · DRF
 
 ---
 
@@ -59,7 +59,7 @@ backend/planner/
 make setup     # Python venv + npm install
 make api       # Django  → http://localhost:8000
 make web       # Vite    → http://localhost:5173
-make test      # 249 backend tests
+make test      # 255 backend tests
 make offline   # API with synthetic routes and a moving storm (no internet needed)
 ```
 
